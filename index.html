@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rocketeers G135 Nozzle Mold — Bulletproof 3D CAD Viewer</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Primary UMD Three.js r128 (Zero ES Module / Importmap Dependencies) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    /* Bulletproof full-viewport sizing so zero-height iframes recover immediately */
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 42%, #1a2230 0%, #0f1520 58%, #080c13 100%);
+      color: #e2e8f0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    #viewport {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    #viewport:active {
+      cursor: grabbing;
+    }
+
+    #viewport canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass-panel {
+      background: rgba(14, 19, 29, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Styled Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(148, 163, 184, 0.25);
+      height: 5px;
+      border-radius: 999px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    }
+
+    .cad-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+
+    .cad-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .cad-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.3);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased">
+
+  <!-- 100% Full-Screen 3D Viewport Container -->
+  <div id="viewport" aria-label="Interactive 3D CAD Viewport"></div>
+
+  <!-- Top-Left Title Badge & Collapsible G135 Spec Card -->
+  <div class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-4.5rem)] sm:max-w-xs pointer-events-none">
+    <!-- Brand Header -->
+    <div class="glass-panel pointer-events-auto rounded-2xl px-3.5 py-2.5 flex items-center gap-3">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/20">
+        <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L4 7v10l8 5 8-5V7l-8-5z"/>
+          <path d="M12 22V12"/>
+          <path d="M20 7l-8 5-8-5"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <h1 class="text-xs sm:text-sm font-semibold text-slate-100 truncate">G135 Snap-Clip Mold</h1>
+          <span class="px-1.5 py-0.5 rounded-md text-[10px] font-mono bg-sky-500/15 text-sky-300 border border-sky-400/25 shrink-0">1:1 mm</span>
+        </div>
+        <p class="text-[10px] text-slate-400 truncate">Rocketeers 29 mm • M-Seal Nozzle</p>
+      </div>
+    </div>
+
+    <!-- Collapsible Quick Spec Card -->
+    <div class="glass-panel pointer-events-auto rounded-2xl overflow-hidden w-60 max-w-full">
+      <button id="btn-toggle-specs" type="button" class="w-full px-3.5 py-2 flex items-center justify-between text-left hover:bg-white/5 transition-colors cursor-pointer">
+        <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          G135 Spec Card
+        </span>
+        <svg id="specs-chevron" class="w-3.5 h-3.5 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="6 9 12 15 18 9"/>
+        </svg>
+      </button>
+
+      <div id="specs-body" class="px-3.5 pb-3 pt-1.5 border-t border-slate-700/50 text-[11px] space-y-2">
+        <div class="grid grid-cols-2 gap-x-2 gap-y-1 font-mono">
+          <span class="text-slate-400 font-sans">Nozzle OD</span>
+          <span class="text-right text-slate-100">24.85 mm</span>
+          <span class="text-slate-400 font-sans">Length</span>
+          <span class="text-right text-slate-100">30.00 mm</span>
+          <span class="text-slate-400 font-sans">Entry ID</span>
+          <span class="text-right text-cyan-300">18.00 mm</span>
+          <span class="text-slate-400 font-sans">Throat ID</span>
+          <span class="text-right text-amber-300 font-semibold">5.20 mm</span>
+          <span class="text-slate-400 font-sans">Exit ID (12°)</span>
+          <span class="text-right text-emerald-300">13.70 mm</span>
+          <span class="text-slate-400 font-sans">Mold Height</span>
+          <span class="text-right text-slate-100">38.00 mm</span>
+          <span class="text-slate-400 font-sans">O-Ring Ribs</span>
+          <span class="text-right text-slate-100">2.2 × 1.1 mm</span>
+        </div>
+
+        <!-- Part Color Legend -->
+        <div class="pt-2 border-t border-slate-700/50 space-y-1 text-[10px]">
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5 text-slate-300"><span id="swatch-half" class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>Outer Halves (×2)</span>
+            <span class="font-mono text-slate-400">Ø32.85</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5 text-slate-300"><span id="swatch-fwd" class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>Forward Core Plug</span>
+            <span class="font-mono text-slate-400">18→5.2</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5 text-slate-300"><span id="swatch-aft" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>Aft Core Plug</span>
+            <span class="font-mono text-slate-400">5.2→13.7</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="flex items-center gap-1.5 text-slate-300"><span id="swatch-noz" class="w-2.5 h-2.5 rounded-full bg-slate-500 border border-slate-400"></span>Cast M-Seal Nozzle</span>
+            <span class="font-mono text-slate-400">L 30 mm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Raw OpenSCAD Gap Warning Banner -->
+    <div id="gap-warning" class="hidden glass-panel pointer-events-auto rounded-2xl p-3 border border-red-500/45 bg-red-950/65 text-[11px] leading-snug w-60 max-w-full">
+      <div class="flex items-center gap-1.5 font-semibold text-red-300 mb-1">
+        <svg class="w-3.5 h-3.5 text-red-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        Floating Snap-Clip Gaps!
+      </div>
+      <p class="text-red-200/90">
+        Raw OpenSCAD leaves a <b class="font-mono text-white">0.25 mm</b> shell-to-arm gap &amp; <b class="font-mono text-white">1.05 mm</b> arm-to-tooth gap (highlighted in red). Use <span class="text-emerald-300 font-medium">Fixed</span> to print.
+      </p>
+    </div>
+  </div>
+
+  <!-- Top-Right Collapsible Controls Sidebar -->
+  <aside class="fixed top-3 right-3 z-20 flex flex-col items-end gap-2 max-w-[calc(100vw-1.5rem)]">
+    <!-- Sidebar Collapse/Expand Button -->
+    <button id="btn-toggle-sidebar" type="button"
+      class="glass-panel hover:bg-slate-800/90 active:scale-95 transition-all rounded-xl px-3 py-2 flex items-center gap-2 text-xs font-medium text-slate-200 cursor-pointer">
+      <svg class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+        <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+        <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+        <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+      </svg>
+      <span id="sidebar-btn-label">Controls</span>
+    </button>
+
+    <!-- Main Controls Drawer -->
+    <div id="sidebar-panel" class="glass-panel rounded-2xl p-3.5 w-72 max-w-[calc(100vw-1.5rem)] max-h-[calc(100vh-6rem)] overflow-y-auto cad-scroll space-y-3.5">
+
+      <!-- 1. View Modes -->
+      <div class="space-y-1.5">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">View Mode</div>
+        <div class="grid grid-cols-1 gap-1">
+          <button type="button" data-mode="printbed" class="mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer">
+            1. Print Bed Layout
+          </button>
+          <button type="button" data-mode="exploded" class="mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 cursor-pointer">
+            2. Exploded Assembly
+          </button>
+          <button type="button" data-mode="assembled" class="mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 cursor-pointer">
+            3. Assembled Mold
+          </button>
+          <button type="button" data-mode="cutaway" class="mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 cursor-pointer">
+            4. Cutaway + Nozzle
+          </button>
+          <button type="button" data-mode="nozzle" class="mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 cursor-pointer">
+            5. Cast Nozzle Only
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Snap-Clip Geometry Toggle -->
+      <div class="space-y-1.5 pt-2.5 border-t border-slate-700/50">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Snap-Clip Geometry</span>
+          <span id="clip-pill" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Solid</span>
+        </div>
+        <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-slate-900/80 border border-slate-700/60">
+          <button type="button" data-clip="fixed" class="clip-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 cursor-pointer">
+            Fixed (Connected)
+          </button>
+          <button type="button" data-clip="raw" class="clip-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+            Raw OpenSCAD
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. X-Ray Opacity & Nozzle Cross-Section -->
+      <div class="space-y-2.5 pt-2.5 border-t border-slate-700/50">
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="opacity-slider" class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Mold X-Ray Opacity</label>
+            <span id="opacity-val" class="text-xs font-mono text-sky-300">100%</span>
+          </div>
+          <input id="opacity-slider" type="range" min="15" max="100" value="100" class="w-full" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">Nozzle Cross-Section</span>
+          <button id="btn-section" type="button" role="switch" aria-checked="false"
+            class="relative w-10 h-5 rounded-full bg-slate-700 transition-colors cursor-pointer">
+            <span id="section-knob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white transition-transform"></span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-200">Show Edges / Wireframe</span>
+          <button id="btn-edges" type="button" role="switch" aria-checked="true"
+            class="relative w-10 h-5 rounded-full bg-sky-500 transition-colors cursor-pointer">
+            <span id="edges-knob" class="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white translate-x-5 transition-transform"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 4. Material Finish Selector -->
+      <div class="space-y-1.5 pt-2.5 border-t border-slate-700/50">
+        <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Material Finish</div>
+        <div class="grid grid-cols-1 gap-1">
+          <button type="button" data-mat="pla" class="mat-btn flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-400/40 cursor-pointer">
+            <span>Matte PLA</span>
+            <span class="flex gap-1"><i class="w-2.5 h-2.5 rounded-full bg-orange-500"></i><i class="w-2.5 h-2.5 rounded-full bg-cyan-400"></i><i class="w-2.5 h-2.5 rounded-full bg-emerald-400"></i></span>
+          </button>
+          <button type="button" data-mat="graphite" class="mat-btn flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 border border-slate-700/60 cursor-pointer">
+            <span>Machined Graphite + Blue PLA</span>
+            <span class="flex gap-1"><i class="w-2.5 h-2.5 rounded-full bg-blue-500"></i><i class="w-2.5 h-2.5 rounded-full bg-sky-300"></i><i class="w-2.5 h-2.5 rounded-full bg-zinc-700"></i></span>
+          </button>
+          <button type="button" data-mat="clay" class="mat-btn flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 border border-slate-700/60 cursor-pointer">
+            <span>CAD Clay</span>
+            <span class="flex gap-1"><i class="w-2.5 h-2.5 rounded-full bg-stone-300"></i><i class="w-2.5 h-2.5 rounded-full bg-amber-200"></i><i class="w-2.5 h-2.5 rounded-full bg-stone-500"></i></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5. Actions: Reset Camera & Binary STL Export -->
+      <div class="pt-2.5 border-t border-slate-700/50 space-y-1.5">
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="btn-reset-cam" type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer">
+            Reset Camera
+          </button>
+          <button id="btn-autorotate" type="button"
+            class="px-2.5 py-2 rounded-xl text-xs font-medium bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-all cursor-pointer">
+            Spin: Off
+          </button>
+        </div>
+
+        <button id="btn-export-stl" type="button"
+          class="w-full px-3 py-2.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-400 hover:to-cyan-400 active:scale-[0.99] text-slate-950 shadow-lg shadow-sky-500/20 flex items-center justify-center gap-2 transition-all cursor-pointer">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          Export Visible .STL (mm)
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Subtle Bottom-Left Engine Status & Controls Hint Pill -->
+  <div class="fixed bottom-3 left-3 z-20 glass-panel rounded-full px-3 py-1.5 flex items-center gap-2 text-[11px] text-slate-300 max-w-[calc(100vw-1.5rem)]">
+    <span id="engine-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse"></span>
+    <span id="engine-status" class="font-medium text-slate-100 whitespace-nowrap">Initializing 3D...</span>
+    <span class="text-slate-600 hidden sm:inline">•</span>
+    <span id="fps-counter" class="font-mono text-[10px] text-sky-300 whitespace-nowrap">-- FPS</span>
+    <span class="text-slate-600 hidden md:inline">•</span>
+    <span class="text-[10px] text-slate-400 hidden md:inline whitespace-nowrap">Drag to rotate • Scroll to zoom • Right-drag to pan</span>
+  </div>
+
+  <!-- Non-Blocking Toast Notification (Never Uses alert/confirm) -->
+  <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-30 glass-panel rounded-xl px-4 py-2 text-xs font-medium text-slate-100 border border-sky-400/40 opacity-0 pointer-events-none transition-all duration-300 translate-y-2 flex items-center gap-2 max-w-[92vw]">
+    <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+      <polyline points="20 6 9 17 4 12"/>
+    </svg>
+    <span id="toast-msg">Ready</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. EXACT OPENSCAD DIMENSIONS (1:1 Millimeters, Z-Up)
+      // =========================================================================
+      const DIM = {
+        nozzle_od: 24.85,
+        r_noz: 12.425,
+        nozzle_len: 30.0,
+        entry_id: 18.0,
+        r_entry: 9.0,
+        throat_id: 5.2,
+        r_throat: 2.6,
+        throat_z1: 8.0,
+        throat_z2: 10.0,
+        div_angle: 12.0,
+        exit_id: 5.2 + 2 * (30.0 - 10.0) * Math.tan((12.0 * Math.PI) / 180), // 13.70226 mm
+        r_exit: (5.2 + 2 * (30.0 - 10.0) * Math.tan((12.0 * Math.PI) / 180)) / 2, // 6.85113 mm
+        groove_w: 2.2,
+        groove_d: 1.1,
+        g1_z: 3.5,
+        g2_z: 8.0,
+        wall: 4.0,
+        collar_h: 4.0,
+        mold_h: 38.0,
+        r_mold: 16.425
+      };
+
+      // =========================================================================
+      // 2. MATERIAL PALETTES (Shared by WebGL & Canvas 2D Software Fallback)
+      // =========================================================================
+      const PALETTES = {
+        pla: {
+          half:    { hex: 0xf97316, rgb: [249, 115, 22],  css: '#f97316', rough: 0.44, metal: 0.05 },
+          fwdPlug: { hex: 0x06b6d4, rgb: [6, 182, 212],   css: '#22d3ee', rough: 0.42, metal: 0.06 },
+          aftPlug: { hex: 0x10b981, rgb: [16, 185, 129],  css: '#34d399', rough: 0.42, metal: 0.06 },
+          nozzle:  { hex: 0x334155, rgb: [60, 72, 88],    css: '#475569', rough: 0.56, metal: 0.16 }
+        },
+        graphite: {
+          half:    { hex: 0x2563eb, rgb: [37, 99, 235],   css: '#3b82f6', rough: 0.40, metal: 0.08 },
+          fwdPlug: { hex: 0x38bdf8, rgb: [56, 189, 248],  css: '#38bdf8', rough: 0.38, metal: 0.10 },
+          aftPlug: { hex: 0x60a5fa, rgb: [96, 165, 250],  css: '#60a5fa', rough: 0.38, metal: 0.10 },
+          nozzle:  { hex: 0x1f242c, rgb: [36, 42, 52],    css: '#27272a', rough: 0.34, metal: 0.42 }
+        },
+        clay: {
+          half:    { hex: 0xd6d3d1, rgb: [214, 211, 209], css: '#d6d3d1', rough: 0.78, metal: 0.02 },
+          fwdPlug: { hex: 0xe7d6bd, rgb: [231, 214, 189], css: '#fde68a', rough: 0.76, metal: 0.02 },
+          aftPlug: { hex: 0xcbd5e1, rgb: [203, 213, 225], css: '#cbd5e1', rough: 0.76, metal: 0.02 },
+          nozzle:  { hex: 0x78716c, rgb: [120, 113, 108], css: '#78716c', rough: 0.74, metal: 0.04 }
+        }
+      };
+
+      // =========================================================================
+      // 3. SHARED APPLICATION STATE & CAMERA CONTROLLER (Inline Orbit/Pan/Zoom)
+      // =========================================================================
+      const state = {
+        mode: 'printbed',
+        clipMode: 'fixed',     // 'fixed' | 'raw'
+        opacity: 1.0,          // 0.15 .. 1.0
+        section: false,        // Cast nozzle 180-deg cross-section cutaway
+        edges: true,           // Show CAD crease / edge lines
+        palette: 'pla',        // 'pla' | 'graphite' | 'clay'
+        autoRotate: false
+      };
+
+      // Spherical Orbit Camera State (Three.js world Y-up coords: X=X, Y=Z_cad, Z=-Y_cad)
+      const camCtrl = {
+        theta: 0.68,           // Azimuth around Y
+        phi: 0.98,             // Polar angle from +Y
+        radius: 138,
+        target: { x: 0, y: 15, z: 2 },
+        goalTheta: 0.68,
+        goalPhi: 0.98,
+        goalRadius: 138,
+        goalTarget: { x: 0, y: 15, z: 2 },
+        animating: false
+      };
+
+      // 5 Parts Animation Pose State (OpenSCAD Z-up coordinates)
+      // Each pose: pos [x,y,z], rot [rx,ry,rz] (XYZ Euler radians), visible
+      const partKeys = ['halfA', 'halfB', 'fwdPlug', 'aftPlug', 'nozzle'];
+      const partPoses = {};
+      partKeys.forEach((k) => {
+        partPoses[k] = {
+          cur: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vis: true },
+          tgt: { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0, vis: true }
+        };
+      });
+
+      function setPoseTarget(key, pos, rot, vis) {
+        const t = partPoses[key].tgt;
+        t.x = pos[0]; t.y = pos[1]; t.z = pos[2];
+        t.rx = rot[0]; t.ry = rot[1]; t.rz = rot[2];
+        t.vis = vis;
+        if (vis) partPoses[key].cur.vis = true;
+      }
+
+      function snapPosesToTarget() {
+        partKeys.forEach((k) => {
+          const c = partPoses[k].cur;
+          const t = partPoses[k].tgt;
+          c.x = t.x; c.y = t.y; c.z = t.z;
+          c.rx = t.rx; c.ry = t.ry; c.rz = t.rz;
+          c.vis = t.vis;
+        });
+      }
+
+      function setCameraGoal(theta, phi, radius, target) {
+        camCtrl.goalTheta = theta;
+        camCtrl.goalPhi = phi;
+        camCtrl.goalRadius = radius;
+        camCtrl.goalTarget = { x: target[0], y: target[1], z: target[2] };
+        camCtrl.animating = true;
+      }
+
+      function applyViewMode(mode, moveCamera) {
+        state.mode = mode;
+
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === mode;
+          btn.className = active
+            ? 'mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-semibold transition-all bg-sky-500 text-slate-950 shadow cursor-pointer'
+            : 'mode-btn text-left px-2.5 py-2 rounded-xl text-xs font-medium transition-all bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 cursor-pointer';
+        });
+
+        const PI = Math.PI;
+
+        if (mode === 'printbed') {
+          // Exact OpenSCAD Build-Plate Layout
+          setPoseTarget('halfA',   [-24,  10, 0], [0, 0, 0], true);
+          setPoseTarget('halfB',   [ 24,  10, 0], [0, 0, 0], true);
+          setPoseTarget('fwdPlug', [-20, -24, 0], [0, 0, 0], true);
+          setPoseTarget('aftPlug', [ 20, -24, 0], [0, 0, 0], true);
+          setPoseTarget('nozzle',  [  0,   0, 0], [0, 0, 0], false);
+          setMoldOpacity(1.0);
+          setSectionCutaway(false);
+          if (moveCamera) setCameraGoal(0.68, 0.98, 138, [0, 14, 2]);
+        } else if (mode === 'exploded') {
+          // Rocket-upright exploded stack:
+          // Aft plug below, Cast nozzle center, Halves radially separated, Forward plug above
+          setPoseTarget('aftPlug', [0,   0,  0.0], [0,  0, 0], true);
+          setPoseTarget('nozzle',  [0,   0, 62.0], [PI, 0, 0], true); // z=32..62
+          setPoseTarget('halfA',   [0,  26, 66.0], [0, PI, 0], true); // back half Y>=0, z=28..66
+          setPoseTarget('halfB',   [0, -26, 66.0], [PI, 0, 0], true); // front half Y<=0, z=28..66
+          setPoseTarget('fwdPlug', [0,   0, 96.0], [PI, 0, 0], true); // above nozzle
+          setMoldOpacity(1.0);
+          setSectionCutaway(false);
+          if (moveCamera) setCameraGoal(0.75, 1.08, 165, [0, 46, 0]);
+        } else if (mode === 'assembled') {
+          // Snapped together rocket-upright:
+          // Aft plug seated in bottom collar (z=5.8..9.8), nozzle z=9.8..39.8,
+          // mold z=5.8..43.8, Forward plug seated in top collar (z=39.8..43.8)
+          setPoseTarget('aftPlug', [0, 0,  0.0], [0,  0, 0], true);
+          setPoseTarget('nozzle',  [0, 0, 39.8], [PI, 0, 0], true);
+          setPoseTarget('halfA',   [0, 0, 43.8], [0, PI, 0], true);
+          setPoseTarget('halfB',   [0, 0, 43.8], [PI, 0, 0], true);
+          setPoseTarget('fwdPlug', [0, 0, 49.6], [PI, 0, 0], true);
+          setSectionCutaway(false);
+          if (state.opacity > 0.8) setMoldOpacity(0.50); // Auto X-Ray to inspect interior fit
+          if (moveCamera) setCameraGoal(0.70, 1.06, 98, [0, 25, 0]);
+        } else if (mode === 'cutaway') {
+          // Back half (Y>=0) visible, Front half hidden, nozzle cutaway + slightly retracted plugs
+          setPoseTarget('aftPlug', [0,   0,  0.0], [0,  0, 0], true);
+          setPoseTarget('nozzle',  [0,   0, 46.0], [PI, 0, 0], true); // z=16..46
+          setPoseTarget('halfA',   [0,   0, 50.0], [0, PI, 0], true); // z=12..50
+          setPoseTarget('halfB',   [0, -45, 50.0], [PI, 0, 0], false);
+          setPoseTarget('fwdPlug', [0,   0, 62.0], [PI, 0, 0], true); // slightly raised to show peg
+          setMoldOpacity(1.0);
+          setSectionCutaway(true);
+          if (moveCamera) setCameraGoal(0.28, 1.18, 108, [0, 31, 0]);
+        } else if (mode === 'nozzle') {
+          // Close-up of finished cast M-Seal G135 De Laval nozzle upright on build plate
+          setPoseTarget('halfA',   [-45,  25, 0], [0,  0, 0], false);
+          setPoseTarget('halfB',   [ 45,  25, 0], [0,  0, 0], false);
+          setPoseTarget('fwdPlug', [-35, -35, 0], [0,  0, 0], false);
+          setPoseTarget('aftPlug', [ 35, -35, 0], [0,  0, 0], false);
+          setPoseTarget('nozzle',  [  0,   0, 30.0], [PI, 0, 0], true); // Exhaust bell at z=0, entry at z=30
+          setMoldOpacity(1.0);
+          setSectionCutaway(true);
+          if (moveCamera) setCameraGoal(0.45, 1.12, 66, [0, 15, 0]);
+        }
+      }
+
+      // =========================================================================
+      // 4. PROFILE POLYGON GENERATORS (1:1 Exact OpenSCAD Math)
+      // =========================================================================
+      function getOuterHalfShell2D(arcSegs) {
+        const rIn = DIM.r_noz;       // 12.425
+        const rOut = DIM.r_mold;     // 16.425
+        const notchX = 15.375;       // r_mold - 1.05
+        const notchY1 = 4.0;
+        const notchY2 = 5.6;
+        const thetaStart = Math.asin(notchY2 / rOut);
+        const xArcStart = Math.sqrt(rOut * rOut - notchY2 * notchY2);
+
+        const pts = [];
+        pts.push([rIn, 0]);
+        pts.push([rOut, 0]);
+        pts.push([rOut, notchY1]);
+        pts.push([notchX, notchY1]);
+        pts.push([notchX, notchY2]);
+        pts.push([xArcStart, notchY2]);
+
+        for (let i = 1; i <= arcSegs; i++) {
+          const a = thetaStart + (i / arcSegs) * (Math.PI - thetaStart);
+          pts.push([Math.cos(a) * rOut, Math.sin(a) * rOut]);
+        }
+
+        pts.push([-rIn, 0]);
+        for (let i = 1; i < arcSegs; i++) {
+          const a = Math.PI - (i / arcSegs) * Math.PI;
+          pts.push([Math.cos(a) * rIn, Math.sin(a) * rIn]);
+        }
+        return pts;
+      }
+
+      function getORingRib2D(arcSegs) {
+        const rIn = DIM.r_noz - DIM.groove_d; // 11.325
+        const rOut = DIM.r_noz + 0.15;        // 12.575 (clean overlap into cavity wall)
+        const pts = [];
+        for (let i = 0; i <= arcSegs; i++) {
+          const a = (i / arcSegs) * Math.PI;
+          pts.push([Math.cos(a) * rOut, Math.sin(a) * rOut]);
+        }
+        for (let i = 0; i <= arcSegs; i++) {
+          const a = Math.PI - (i / arcSegs) * Math.PI;
+          pts.push([Math.cos(a) * rIn, Math.sin(a) * rIn]);
+        }
+        return pts;
+      }
+
+      // Fixed (Connected) single-piece snap-clip arm + inward hook tooth + shell bridge
+      function getFixedClip2D() {
+        return [
+          [-18.35, -5.45],
+          [-15.50, -5.45],
+          [-15.50, -4.15],
+          [-16.55, -4.15],
+          [-16.55,  0.00],
+          [-15.40,  0.00],  // embeds cleanly into shell wall (-16.425..-12.425)
+          [-15.40,  2.00],
+          [-18.35,  2.00]
+        ];
+      }
+
+      // Raw OpenSCAD floating arm & hook tooth polygons (exact coordinates)
+      function getRawClipArm2D() {
+        return [
+          [-18.475, -5.5],
+          [-16.675, -5.5],
+          [-16.675,  0.0],
+          [-18.475,  0.0]
+        ];
+      }
+
+      function getRawClipTooth2D() {
+        return [
+          [-15.625, -5.5],
+          [-12.775, -5.5],
+          [-12.775, -4.2],
+          [-15.625, -4.2]
+        ];
+      }
+
+      // Red highlight markers pointing directly at the 0.25 mm and 1.05 mm gaps
+      function getRawGap1Marker2D() {
+        return [
+          [-16.675, -0.4],
+          [-16.425, -0.4],
+          [-16.425,  0.4],
+          [-16.675,  0.4]
+        ];
+      }
+
+      function getRawGap2Marker2D() {
+        return [
+          [-16.675, -5.5],
+          [-15.625, -5.5],
+          [-15.625, -4.2],
+          [-16.675, -4.2]
+        ];
+      }
+
+      // Revolved 2D (radius, z) profiles for Core Plugs and Cast Nozzle
+      function getForwardPlugProfile() {
+        return [
+          [0.001,  0.0],
+          [9.0,    0.0],
+          [9.0,    6.0],
+          [12.275, 6.0],
+          [12.275, 9.8],
+          [9.0,    9.8],
+          [2.6,   17.8],
+          [2.6,   18.8],
+          [1.45,  18.8],
+          [1.45,  21.8],
+          [0.001, 21.8]
+        ];
+      }
+
+      function getAftPlugProfile() {
+        return [
+          [0.001,  0.0],
+          [9.0,    0.0],
+          [9.0,    6.0],
+          [12.275, 6.0],
+          [12.275, 9.8],
+          [DIM.r_exit, 9.8],
+          [2.6,   29.8],
+          [2.6,   30.8],
+          [1.6,   30.8],
+          [1.6,   27.5],
+          [0.001, 27.5]
+        ];
+      }
+
+      function getCastNozzleProfile() {
+        const rO = DIM.r_noz;                  // 12.425
+        const rG = DIM.r_noz - DIM.groove_d;   // 11.325
+        return [
+          [DIM.r_entry, 0.0],
+          [rO, 0.0],
+          [rO, 3.5],
+          [rG, 3.5],
+          [rG, 5.7],
+          [rO, 5.7],
+          [rO, 8.0],
+          [rG, 8.0],
+          [rG, 10.2],
+          [rO, 10.2],
+          [rO, 30.0],
+          [DIM.r_exit, 30.0],
+          [DIM.r_throat, 10.0],
+          [DIM.r_throat, 8.0],
+          [DIM.r_entry, 0.0]
+        ];
+      }
+
+      // Micro-chamfer helper so THREE.LatheGeometry renders crisp CAD corners without mushy normals
+      function addSharpLatheCorners(pts) {
+        const out = [];
+        const eps = 0.015;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (i > 0 && i < pts.length - 1) {
+            const prev = pts[i - 1];
+            const next = pts[i + 1];
+            const d1 = Math.hypot(p[0] - prev[0], p[1] - prev[1]);
+            const d2 = Math.hypot(next[0] - p[0], next[1] - p[1]);
+            if (d1 > eps * 3) {
+              const t = eps / d1;
+              out.push([p[0] - (p[0] - prev[0]) * t, p[1] - (p[1] - prev[1]) * t]);
+            }
+            out.push(p);
+            if (d2 > eps * 3) {
+              const t = eps / d2;
+              out.push([p[0] + (next[0] - p[0]) * t, p[1] + (next[1] - p[1]) * t]);
+            }
+          } else {
+            out.push(p);
+          }
+        }
+        return out;
+      }
+
+      // =========================================================================
+      // 5. POINTER / TOUCH ORBIT + PAN + ZOOM CONTROLLER (Zero External Addons!)
+      // =========================================================================
+      const viewport = document.getElementById('viewport');
+      let pointerMode = null; // 'orbit' | 'pan' | 'pinch'
+      let lastX = 0, lastY = 0;
+      let lastPinchDist = 0, lastPinchMidX = 0, lastPinchMidY = 0;
+
+      function panCamera(dx, dy) {
+        const scale = camCtrl.radius * 0.0014;
+        const sinT = Math.sin(camCtrl.theta);
+        const cosT = Math.cos(camCtrl.theta);
+        // Right vector on horizontal plane
+        const rightX = cosT;
+        const rightZ = -sinT;
+        // Up vector perpendicular to view ray
+        const sinP = Math.sin(camCtrl.phi);
+        const cosP = Math.cos(camCtrl.phi);
+        const upX = -sinT * cosP;
+        const upY = sinP;
+        const upZ = -cosT * cosP;
+
+        camCtrl.target.x -= dx * rightX * scale - dy * upX * scale;
+        camCtrl.target.y += dy * upY * scale;
+        camCtrl.target.z -= dx * rightZ * scale - dy * upZ * scale;
+      }
+
+      viewport.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      viewport.addEventListener('mousedown', (e) => {
+        camCtrl.animating = false;
+        pointerMode = (e.button === 2 || e.shiftKey) ? 'pan' : 'orbit';
+        lastX = e.clientX;
+        lastY = e.clientY;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!pointerMode) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+
+        if (pointerMode === 'orbit') {
+          camCtrl.theta -= dx * 0.0075;
+          camCtrl.phi = Math.max(0.06, Math.min(Math.PI * 0.495, camCtrl.phi - dy * 0.0075));
+        } else if (pointerMode === 'pan') {
+          panCamera(dx, dy);
+        }
+      });
+
+      window.addEventListener('mouseup', () => { pointerMode = null; });
+
+      viewport.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camCtrl.animating = false;
+        const factor = Math.exp(e.deltaY * 0.0012);
+        camCtrl.radius = Math.max(24, Math.min(340, camCtrl.radius * factor));
+      }, { passive: false });
+
+      // Touch Orbit (1 finger) + Pinch Zoom & Pan (2 fingers)
+      viewport.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        camCtrl.animating = false;
+        if (e.touches.length === 1) {
+          pointerMode = 'orbit';
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        } else if (e.touches.length >= 2) {
+          pointerMode = 'pinch';
+          const t0 = e.touches[0], t1 = e.touches[1];
+          lastPinchDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          lastPinchMidX = (t0.clientX + t1.clientX) * 0.5;
+          lastPinchMidY = (t0.clientY + t1.clientY) * 0.5;
+        }
+      }, { passive: false });
+
+      viewport.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (pointerMode === 'orbit' && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - lastX;
+          const dy = e.touches[0].clientY - lastY;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+          camCtrl.theta -= dx * 0.0085;
+          camCtrl.phi = Math.max(0.06, Math.min(Math.PI * 0.495, camCtrl.phi - dy * 0.0085));
+        } else if (e.touches.length >= 2) {
+          const t0 = e.touches[0], t1 = e.touches[1];
+          const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+          const midX = (t0.clientX + t1.clientX) * 0.5;
+          const midY = (t0.clientY + t1.clientY) * 0.5;
+          if (lastPinchDist > 4) {
+            camCtrl.radius = Math.max(24, Math.min(340, camCtrl.radius * (lastPinchDist / dist)));
+          }
+          panCamera(midX - lastPinchMidX, midY - lastPinchMidY);
+          lastPinchDist = dist;
+          lastPinchMidX = midX;
+          lastPinchMidY = midY;
+        }
+      }, { passive: false });
+
+      viewport.addEventListener('touchend', (e) => {
+        if (e.touches.length === 0) pointerMode = null;
+        else if (e.touches.length === 1) {
+          pointerMode = 'orbit';
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }
+      });
+
+      // =========================================================================
+      // 6. ENGINE INTERFACE (Active Engine = WebGL Three.js OR Canvas 2D Fallback)
+      // =========================================================================
+      let activeEngine = null;
+
+      // -------------------------------------------------------------------------
+      // ENGINE A: CLASSIC UMD THREE.JS r128 WEBGL RENDERER
+      // -------------------------------------------------------------------------
+      function initWebGLEngine() {
+        if (typeof window.THREE === 'undefined') return null;
+        const THREE = window.THREE;
+
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        } catch (e) {
+          console.warn('WebGL creation failed, falling back to Software 3D:', e);
+          return null;
+        }
+
+        const w = Math.max(viewport.clientWidth, window.innerWidth, 1);
+        const h = Math.max(viewport.clientHeight, window.innerHeight, 1);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.outputEncoding = THREE.sRGBEncoding;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+
+        viewport.innerHTML = '';
+        viewport.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x0b1019, 0.0020);
+
+        const camera = new THREE.PerspectiveCamera(38, w / h, 0.5, 1200);
+
+        // Soft three-point studio lighting + hemisphere ambient fill
+        const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x1e293b, 0.78);
+        hemi.position.set(0, 120, 0);
+        scene.add(hemi);
+
+        const keyLight = new THREE.DirectionalLight(0xfff8ed, 1.35);
+        keyLight.position.set(80, 140, 95);
+        keyLight.castShadow = true;
+        keyLight.shadow.mapSize.width = 1024;
+        keyLight.shadow.mapSize.height = 1024;
+        keyLight.shadow.camera.near = 20;
+        keyLight.shadow.camera.far = 360;
+        keyLight.shadow.camera.left = -95;
+        keyLight.shadow.camera.right = 95;
+        keyLight.shadow.camera.top = 95;
+        keyLight.shadow.camera.bottom = -95;
+        keyLight.shadow.bias = -0.0005;
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight(0xbae6fd, 0.65);
+        fillLight.position.set(-90, 65, 55);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.75);
+        rimLight.position.set(-20, 85, -105);
+        scene.add(rimLight);
+
+        // Build 120 x 120 mm textured print-bed plate with 10 mm grid & scale markings
+        function createBuildPlate() {
+          const plateMM = 120;
+          const sizePx = 1024;
+          const c = document.createElement('canvas');
+          c.width = sizePx; c.height = sizePx;
+          const ctx = c.getContext('2d');
+
+          ctx.fillStyle = '#151c27';
+          ctx.fillRect(0, 0, sizePx, sizePx);
+
+          // Subtle PEI speckle
+          for (let i = 0; i < 9000; i++) {
+            const x = Math.random() * sizePx;
+            const y = Math.random() * sizePx;
+            ctx.fillStyle = 'rgba(148,163,184,0.06)';
+            ctx.fillRect(x, y, 2, 2);
+          }
+
+          const pxPerMM = sizePx / plateMM;
+          const half = plateMM / 2;
+
+          for (let mm = -half; mm <= half; mm += 10) {
+            const p = (mm + half) * pxPerMM;
+            const isAxis = mm === 0;
+            const isMajor = mm % 20 === 0;
+            ctx.strokeStyle = isAxis
+              ? 'rgba(56, 189, 248, 0.42)'
+              : isMajor
+              ? 'rgba(148, 163, 184, 0.24)'
+              : 'rgba(148, 163, 184, 0.11)';
+            ctx.lineWidth = isAxis ? 2.5 : isMajor ? 1.5 : 1;
+
+            ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, sizePx); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(sizePx, p); ctx.stroke();
+
+            // Millimeter scale markings along front and left borders
+            if (mm !== -half && mm !== half && mm % 20 === 0) {
+              ctx.fillStyle = 'rgba(148, 163, 184, 0.65)';
+              ctx.font = '600 18px monospace';
+              ctx.fillText(String(mm), p + 4, sizePx - 12);
+              ctx.fillText(String(-mm), 10, p - 6);
+            }
+          }
+
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.lineWidth = 5;
+          ctx.strokeRect(3, 3, sizePx - 6, sizePx - 6);
+
+          ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+          ctx.font = '600 20px monospace';
+          ctx.fillText('120 × 120 mm PRINT BED  •  10 mm GRID', 22, 34);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+
+          const g = new THREE.Group();
+          const boxGeo = new THREE.BoxGeometry(plateMM, 2.8, plateMM);
+          const sideMat = new THREE.MeshStandardMaterial({ color: 0x0f1622, roughness: 0.7, metalness: 0.25 });
+          const topMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.72, metalness: 0.12 });
+          const plate = new THREE.Mesh(boxGeo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+          plate.position.y = -1.42;
+          plate.receiveShadow = true;
+          g.add(plate);
+
+          // Soft matte studio ground underneath plate
+          const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(800, 800),
+            new THREE.MeshStandardMaterial({ color: 0x0a0f17, roughness: 0.94, metalness: 0.04 })
+          );
+          floor.rotation.x = -Math.PI / 2;
+          floor.position.y = -2.9;
+          floor.receiveShadow = true;
+          g.add(floor);
+
+          return g;
+        }
+        scene.add(createBuildPlate());
+
+        // OpenSCAD Z-up root group (-90 deg around X maps OpenSCAD Z -> Three.js Y)
+        const cadRoot = new THREE.Group();
+        cadRoot.rotation.x = -Math.PI / 2;
+        scene.add(cadRoot);
+
+        // Materials
+        const mats = {
+          half: new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.44, metalness: 0.05 }),
+          fwdPlug: new THREE.MeshStandardMaterial({ color: 0x06b6d4, roughness: 0.42, metalness: 0.06 }),
+          aftPlug: new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.42, metalness: 0.06 }),
+          nozzle: new THREE.MeshStandardMaterial({
+            color: 0x334155, roughness: 0.56, metalness: 0.16,
+            polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+          }),
+          rawClip: new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.35, metalness: 0.08 }),
+          gapMarker: new THREE.MeshBasicMaterial({
+            color: 0xff2a2a, transparent: true, opacity: 0.55, depthWrite: false
+          }),
+          edgeLine: new THREE.LineBasicMaterial({ color: 0x090d16, transparent: true, opacity: 0.34 })
+        };
+
+        const edgeLines = [];
+        function makeExtrude(pts2D, depth) {
+          const s = new THREE.Shape();
+          pts2D.forEach((p, idx) => (idx === 0 ? s.moveTo(p[0], p[1]) : s.lineTo(p[0], p[1])));
+          s.closePath();
+          return new THREE.ExtrudeGeometry(s, { depth: depth, bevelEnabled: false });
+        }
+
+        function makeLathe(profilePts, segs, phiStart, phiLen) {
+          const refined = addSharpLatheCorners(profilePts);
+          const v2 = refined.map((p) => new THREE.Vector2(p[0], p[1]));
+          const g = new THREE.LatheGeometry(v2, segs, phiStart || 0, phiLen || Math.PI * 2);
+          g.rotateX(Math.PI / 2); // Align Lathe +Y axis to OpenSCAD +Z axis
+          g.computeVertexNormals();
+          return g;
+        }
+
+        // Solid cross-section caps for the 180-degree cutaway Cast Nozzle
+        function makeNozzleCutCaps(profilePts) {
+          const group = new THREE.Group();
+          const buildCap = (mirrorX) => {
+            const s = new THREE.Shape();
+            const pts = mirrorX ? profilePts.slice().reverse() : profilePts;
+            pts.forEach((p, i) => {
+              const x = mirrorX ? -p[0] : p[0];
+              if (i === 0) s.moveTo(x, p[1]);
+              else s.lineTo(x, p[1]);
+            });
+            s.closePath();
+            const geo = new THREE.ShapeGeometry(s);
+            geo.rotateX(Math.PI / 2); // Place in XZ plane (Y=0) facing -Y
+            const m = new THREE.Mesh(geo, mats.nozzle);
+            m.userData.exportable = true;
+            m.castShadow = true;
+            m.receiveShadow = true;
+            const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), mats.edgeLine);
+            m.add(e);
+            edgeLines.push(e);
+            return m;
+          };
+          group.add(buildCap(false));
+          group.add(buildCap(true));
+          return group;
+        }
+
+        function addMesh(geo, mat, parent, exportable, addEdges) {
+          const m = new THREE.Mesh(geo, mat);
+          m.castShadow = true;
+          m.receiveShadow = true;
+          m.userData.exportable = exportable !== false;
+          parent.add(m);
+          if (addEdges !== false) {
+            const line = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 28), mats.edgeLine);
+            m.add(line);
+            edgeLines.push(line);
+          }
+          return m;
+        }
+
+        // Shared geometries for both hermaphroditic outer halves
+        const shellGeo = makeExtrude(getOuterHalfShell2D(64), DIM.mold_h);
+        const ribGeo = makeExtrude(getORingRib2D(64), DIM.groove_w);
+        const fixedClipGeo = makeExtrude(getFixedClip2D(), DIM.mold_h);
+        const rawArmGeo = makeExtrude(getRawClipArm2D(), DIM.mold_h);
+        const rawToothGeo = makeExtrude(getRawClipTooth2D(), DIM.mold_h);
+        const gap1Geo = makeExtrude(getRawGap1Marker2D(), DIM.mold_h + 0.4);
+        const gap2Geo = makeExtrude(getRawGap2Marker2D(), DIM.mold_h + 0.4);
+
+        function buildSnapHalfGroup(name) {
+          const g = new THREE.Group();
+          g.name = name;
+          addMesh(shellGeo, mats.half, g, true, true);
+
+          const r1 = addMesh(ribGeo, mats.half, g, true, true);
+          r1.position.z = DIM.collar_h + DIM.g1_z; // 7.5 mm
+
+          const r2 = addMesh(ribGeo, mats.half, g, true, true);
+          r2.position.z = DIM.collar_h + DIM.g2_z; // 12.0 mm
+
+          const fixedGrp = new THREE.Group();
+          addMesh(fixedClipGeo, mats.half, fixedGrp, true, true);
+          g.add(fixedGrp);
+
+          const rawGrp = new THREE.Group();
+          addMesh(rawArmGeo, mats.rawClip, rawGrp, true, true);
+          addMesh(rawToothGeo, mats.rawClip, rawGrp, true, true);
+
+          // Translucent red gap markers (visual only, not exported to STL)
+          const gm1 = addMesh(gap1Geo, mats.gapMarker, rawGrp, false, false);
+          gm1.position.z = -0.2;
+          const gm2 = addMesh(gap2Geo, mats.gapMarker, rawGrp, false, false);
+          gm2.position.z = -0.2;
+
+          rawGrp.visible = false;
+          g.add(rawGrp);
+          g.userData = { fixedGrp, rawGrp };
+          return g;
+        }
+
+        const groups = {};
+        groups.halfA = buildSnapHalfGroup('SnapClipHalf_A');
+        groups.halfB = buildSnapHalfGroup('SnapClipHalf_B');
+
+        groups.fwdPlug = new THREE.Group();
+        addMesh(makeLathe(getForwardPlugProfile(), 96, 0, Math.PI * 2), mats.fwdPlug, groups.fwdPlug, true, true);
+
+        groups.aftPlug = new THREE.Group();
+        addMesh(makeLathe(getAftPlugProfile(), 96, 0, Math.PI * 2), mats.aftPlug, groups.aftPlug, true, true);
+
+        // Cast Nozzle (Full 360° mesh + 180° solid capped cutaway group)
+        groups.nozzle = new THREE.Group();
+        const nozProf = getCastNozzleProfile();
+        const nozFull = addMesh(makeLathe(nozProf, 96, 0, Math.PI * 2), mats.nozzle, groups.nozzle, true, true);
+
+        const nozCutGrp = new THREE.Group();
+        // Lathe phiStart = PI/2..3*PI/2 puts the curved half in Y <= 0 (which after rotX=PI sits cleanly inside back Half A Y>=0!)
+        // Wait: LatheGeometry has x = r*sin(phi), z_three = r*cos(phi); after rotateX(+PI/2): x = r*sin(phi), y = -r*cos(phi).
+        // So phi in [PI/2, 3*PI/2] gives cos(phi) <= 0 => y >= 0!
+        // When nozzle is flipped by rotX=PI, y >= 0 maps to y <= 0, so to sit inside back Half A (y >= 0), we want y <= 0 before flip => phi in [-PI/2, +PI/2]!
+        const cutLatheGeo = makeLathe(nozProf, 64, -Math.PI / 2, Math.PI);
+        addMesh(cutLatheGeo, mats.nozzle, nozCutGrp, true, true);
+        // Flip cap normals to face +Y before nozzle rotX=PI (so after rotX=PI they face -Y towards camera!)
+        const caps = makeNozzleCutCaps(nozProf);
+        caps.rotation.z = Math.PI;
+        nozCutGrp.add(caps);
+        nozCutGrp.visible = false;
+        groups.nozzle.add(nozCutGrp);
+
+        partKeys.forEach((k) => cadRoot.add(groups[k]));
+
+        let lastW = w, lastH = h;
+
+        return {
+          name: 'WebGL 3D Active',
+          isFallback: false,
+          resize(nw, nh) {
+            if (nw < 2 || nh < 2) return;
+            if (nw === lastW && nh === lastH) return;
+            lastW = nw; lastH = nh;
+            camera.aspect = nw / nh;
+            camera.updateProjectionMatrix();
+            renderer.setSize(nw, nh, false);
+          },
+          syncSettings() {
+            const p = PALETTES[state.palette];
+            mats.half.color.setHex(p.half.hex);
+            mats.half.roughness = p.half.rough;
+            mats.half.metalness = p.half.metal;
+
+            mats.fwdPlug.color.setHex(p.fwdPlug.hex);
+            mats.fwdPlug.roughness = p.fwdPlug.rough;
+            mats.fwdPlug.metalness = p.fwdPlug.metal;
+
+            mats.aftPlug.color.setHex(p.aftPlug.hex);
+            mats.aftPlug.roughness = p.aftPlug.rough;
+            mats.aftPlug.metalness = p.aftPlug.metal;
+
+            mats.nozzle.color.setHex(p.nozzle.hex);
+            mats.nozzle.roughness = p.nozzle.rough;
+            mats.nozzle.metalness = p.nozzle.metal;
+
+            const isXRay = state.opacity < 0.99;
+            mats.half.transparent = isXRay;
+            mats.half.opacity = state.opacity;
+            mats.half.depthWrite = !isXRay;
+            mats.half.needsUpdate = true;
+
+            mats.rawClip.transparent = isXRay;
+            mats.rawClip.opacity = Math.max(0.35, state.opacity);
+            mats.rawClip.depthWrite = !isXRay;
+            mats.rawClip.needsUpdate = true;
+
+            const isRaw = state.clipMode === 'raw';
+            [groups.halfA, groups.halfB].forEach((hg) => {
+              hg.userData.fixedGrp.visible = !isRaw;
+              hg.userData.rawGrp.visible = isRaw;
+            });
+
+            nozFull.visible = !state.section;
+            nozCutGrp.visible = state.section;
+
+            edgeLines.forEach((line) => { line.visible = state.edges; });
+          },
+          render() {
+            // Apply current poses to Three.js groups
+            partKeys.forEach((k) => {
+              const c = partPoses[k].cur;
+              const g = groups[k];
+              g.position.set(c.x, c.y, c.z);
+              g.rotation.set(c.rx, c.ry, c.rz, 'XYZ');
+              g.visible = c.vis;
+            });
+
+            // Position Three.js camera from spherical orbit state
+            const sinP = Math.sin(camCtrl.phi);
+            const cosP = Math.cos(camCtrl.phi);
+            const sinT = Math.sin(camCtrl.theta);
+            const cosT = Math.cos(camCtrl.theta);
+            camera.position.set(
+              camCtrl.target.x + camCtrl.radius * sinP * sinT,
+              camCtrl.target.y + camCtrl.radius * cosP,
+              camCtrl.target.z + camCtrl.radius * sinP * cosT
+            );
+            camera.lookAt(camCtrl.target.x, camCtrl.target.y, camCtrl.target.z);
+
+            renderer.render(scene, camera);
+          },
+          collectExportTriangles() {
+            // Returns flat array of [ax,ay,az, bx,by,bz, cx,cy,cz] in OpenSCAD Z-up mm
+            cadRoot.updateMatrixWorld(true);
+            const invRoot = new THREE.Matrix4().copy(cadRoot.matrixWorld).invert();
+            const matToZUp = new THREE.Matrix4();
+            const vA = new THREE.Vector3(), vB = new THREE.Vector3(), vC = new THREE.Vector3();
+            const tris = [];
+
+            cadRoot.traverse((obj) => {
+              if (!obj.isMesh || !obj.userData.exportable) return;
+              let cur = obj;
+              while (cur && cur !== cadRoot) {
+                if (!cur.visible) return;
+                cur = cur.parent;
+              }
+              matToZUp.multiplyMatrices(invRoot, obj.matrixWorld);
+              const geo = obj.geometry;
+              const pos = geo.attributes.position;
+              const idx = geo.index;
+              const count = idx ? idx.count / 3 : pos.count / 3;
+              for (let t = 0; t < count; t++) {
+                const i0 = idx ? idx.getX(t * 3) : t * 3;
+                const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+                const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+                vA.fromBufferAttribute(pos, i0).applyMatrix4(matToZUp);
+                vB.fromBufferAttribute(pos, i1).applyMatrix4(matToZUp);
+                vC.fromBufferAttribute(pos, i2).applyMatrix4(matToZUp);
+                tris.push([vA.x, vA.y, vA.z, vB.x, vB.y, vB.z, vC.x, vC.y, vC.z]);
+              }
+            });
+            return tris;
+          }
+        };
+      }
+
+      // -------------------------------------------------------------------------
+      // ENGINE B: BUILT-IN CANVAS 2D SOFTWARE 3D FALLBACK RENDERER
+      // Zero external dependencies; guarantees 3D rendering even offline / no WebGL
+      // -------------------------------------------------------------------------
+      function initSoftware3DEngine() {
+        const canvas = document.createElement('canvas');
+        viewport.innerHTML = '';
+        viewport.appendChild(canvas);
+        const ctx = canvas.getContext('2d');
+
+        let width = Math.max(viewport.clientWidth, window.innerWidth, 1);
+        let height = Math.max(viewport.clientHeight, window.innerHeight, 1);
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function applySize(nw, nh) {
+          width = nw; height = nh;
+          dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        applySize(width, height);
+
+        // Simple 2D ear-clipping triangulator for concave 2D profiles (notch & C-shell)
+        function triangulate2D(pts) {
+          const idx = pts.map((_, i) => i);
+          const tris = [];
+          const area = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+          const inTri = (p, a, b, c) => {
+            const d1 = area(p, a, b), d2 = area(p, b, c), d3 = area(p, c, a);
+            return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+          };
+          let guard = 0;
+          while (idx.length > 3 && guard++ < 4000) {
+            let cut = false;
+            for (let i = 0; i < idx.length; i++) {
+              const i0 = idx[(i + idx.length - 1) % idx.length];
+              const i1 = idx[i];
+              const i2 = idx[(i + 1) % idx.length];
+              const a = pts[i0], b = pts[i1], c = pts[i2];
+              if (area(a, b, c) <= 1e-6) continue;
+              let inside = false;
+              for (let j = 0; j < idx.length; j++) {
+                const k = idx[j];
+                if (k === i0 || k === i1 || k === i2) continue;
+                if (inTri(pts[k], a, b, c)) { inside = true; break; }
+              }
+              if (!inside) {
+                tris.push([i0, i1, i2]);
+                idx.splice(i, 1);
+                cut = true;
+                break;
+              }
+            }
+            if (!cut) break;
+          }
+          if (idx.length === 3) tris.push([idx[0], idx[1], idx[2]]);
+          return tris;
+        }
+
+        // Extrude 2D CCW polygon into Z-up triangles [ax,ay,az, bx,by,bz, cx,cy,cz]
+        function extrudePolyToTris(pts, z0, z1) {
+          const out = [];
+          const capTris = triangulate2D(pts);
+          // Top cap (z1, CCW -> +Z)
+          for (const [i0, i1, i2] of capTris) {
+            out.push([pts[i0][0], pts[i0][1], z1, pts[i1][0], pts[i1][1], z1, pts[i2][0], pts[i2][1], z1]);
+            // Bottom cap (z0, CW -> -Z)
+            out.push([pts[i0][0], pts[i0][1], z0, pts[i2][0], pts[i2][1], z0, pts[i1][0], pts[i1][1], z0]);
+          }
+          // Side quads
+          for (let i = 0; i < pts.length; i++) {
+            const p0 = pts[i];
+            const p1 = pts[(i + 1) % pts.length];
+            out.push([p0[0], p0[1], z0, p1[0], p1[1], z0, p1[0], p1[1], z1]);
+            out.push([p0[0], p0[1], z0, p1[0], p1[1], z1, p0[0], p0[1], z1]);
+          }
+          return out;
+        }
+
+        // Revolve 2D (r, z) profile around +Z into Z-up triangles
+        function revolveProfileToTris(pts, segs, phiStart, phiLen) {
+          const out = [];
+          for (let p = 0; p < pts.length - 1; p++) {
+            const [r0, z0] = pts[p];
+            const [r1, z1] = pts[p + 1];
+            if (Math.hypot(r1 - r0, z1 - z0) < 1e-4) continue;
+            for (let s = 0; s < segs; s++) {
+              const a0 = phiStart + (s / segs) * phiLen;
+              const a1 = phiStart + ((s + 1) / segs) * phiLen;
+              const c0 = Math.cos(a0), s0 = Math.sin(a0);
+              const c1 = Math.cos(a1), s1 = Math.sin(a1);
+              const v00 = [r0 * c0, r0 * s0, z0];
+              const v10 = [r0 * c1, r0 * s1, z0];
+              const v11 = [r1 * c1, r1 * s1, z1];
+              const v01 = [r1 * c0, r1 * s0, z1];
+              out.push([...v00, ...v10, ...v11]);
+              out.push([...v00, ...v11, ...v01]);
+            }
+          }
+          return out;
+        }
+
+        // Pre-build exact software meshes (28 radial segments for smooth 60fps Canvas 2D)
+        const swShell = extrudePolyToTris(getOuterHalfShell2D(24), 0, DIM.mold_h)
+          .concat(extrudePolyToTris(getORingRib2D(24), 7.5, 9.7))
+          .concat(extrudePolyToTris(getORingRib2D(24), 12.0, 14.2));
+        const swFixedClip = extrudePolyToTris(getFixedClip2D(), 0, DIM.mold_h);
+        const swRawClip = extrudePolyToTris(getRawClipArm2D(), 0, DIM.mold_h)
+          .concat(extrudePolyToTris(getRawClipTooth2D(), 0, DIM.mold_h));
+        const swRawGaps = extrudePolyToTris(getRawGap1Marker2D(), -0.2, DIM.mold_h + 0.2)
+          .concat(extrudePolyToTris(getRawGap2Marker2D(), -0.2, DIM.mold_h + 0.2));
+
+        const swFwdPlug = revolveProfileToTris(getForwardPlugProfile(), 28, 0, Math.PI * 2);
+        const swAftPlug = revolveProfileToTris(getAftPlugProfile(), 28, 0, Math.PI * 2);
+        const swNozFull = revolveProfileToTris(getCastNozzleProfile(), 28, 0, Math.PI * 2);
+        const swNozCut = revolveProfileToTris(getCastNozzleProfile(), 18, Math.PI, Math.PI);
+
+        // XYZ Euler transform in OpenSCAD Z-up space
+        function transformPt(x, y, z, pose) {
+          const cx = Math.cos(pose.rx), sx = Math.sin(pose.rx);
+          const cy = Math.cos(pose.ry), sy = Math.sin(pose.ry);
+          const cz = Math.cos(pose.rz), sz = Math.sin(pose.rz);
+          // Rx
+          let y1 = y * cx - z * sx;
+          let z1 = y * sx + z * cx;
+          let x1 = x;
+          // Ry
+          let x2 = x1 * cy + z1 * sy;
+          let z2 = -x1 * sy + z1 * cy;
+          let y2 = y1;
+          // Rz + translate
+          return [
+            x2 * cz - y2 * sz + pose.x,
+            x2 * sz + y2 * cz + pose.y,
+            z2 + pose.z
+          ];
+        }
+
+        // Convert OpenSCAD Z-up (x, y, z) to Three.js Y-up (x, z, -y)
+        function cadToWorld(p) { return [p[0], p[2], -p[1]]; }
+
+        function buildCameraBasis() {
+          const sinP = Math.sin(camCtrl.phi), cosP = Math.cos(camCtrl.phi);
+          const sinT = Math.sin(camCtrl.theta), cosT = Math.cos(camCtrl.theta);
+          const eye = [
+            camCtrl.target.x + camCtrl.radius * sinP * sinT,
+            camCtrl.target.y + camCtrl.radius * cosP,
+            camCtrl.target.z + camCtrl.radius * sinP * cosT
+          ];
+          const fx = camCtrl.target.x - eye[0];
+          const fy = camCtrl.target.y - eye[1];
+          const fz = camCtrl.target.z - eye[2];
+          const fl = Math.hypot(fx, fy, fz) || 1;
+          const fwd = [fx / fl, fy / fl, fz / fl];
+          // Right = normalize(fwd x (0,1,0))
+          let rx = -fwd[2], ry = 0, rz = fwd[0];
+          const rl = Math.hypot(rx, rz) || 1;
+          rx /= rl; rz /= rl;
+          const right = [rx, ry, rz];
+          // Up = right x fwd
+          const up = [
+            right[1] * fwd[2] - right[2] * fwd[1],
+            right[2] * fwd[0] - right[0] * fwd[2],
+            right[0] * fwd[1] - right[1] * fwd[0]
+          ];
+          return { eye, fwd, right, up };
+        }
+
+        function projectWorld(p, cam, focal) {
+          const vx = p[0] - cam.eye[0];
+          const vy = p[1] - cam.eye[1];
+          const vz = p[2] - cam.eye[2];
+          const cz = vx * cam.fwd[0] + vy * cam.fwd[1] + vz * cam.fwd[2];
+          if (cz < 1.0) return null;
+          const cx = vx * cam.right[0] + vy * cam.right[1] + vz * cam.right[2];
+          const cy = vx * cam.up[0] + vy * cam.up[1] + vz * cam.up[2];
+          return [width * 0.5 + (cx / cz) * focal, height * 0.5 - (cy / cz) * focal, cz];
+        }
+
+        return {
+          name: 'Software 3D Fallback',
+          isFallback: true,
+          resize(nw, nh) {
+            if (nw < 2 || nh < 2) return;
+            if (nw === width && nh === height) return;
+            applySize(nw, nh);
+          },
+          syncSettings() {},
+          render() {
+            // Background gradient
+            const grad = ctx.createRadialGradient(width * 0.5, height * 0.42, 20, width * 0.5, height * 0.5, Math.max(width, height) * 0.75);
+            grad.addColorStop(0, '#1a2230');
+            grad.addColorStop(0.6, '#0f1520');
+            grad.addColorStop(1, '#080c13');
+            ctx.fillStyle = grad;
+            ctx.fillRect(0, 0, width, height);
+
+            const cam = buildCameraBasis();
+            const focal = (height * 0.5) / Math.tan((19 * Math.PI) / 180);
+
+            // Draw 120 x 120 mm print-bed grid
+            ctx.lineWidth = 1;
+            for (let mm = -60; mm <= 60; mm += 10) {
+              const isAxis = mm === 0;
+              ctx.strokeStyle = isAxis ? 'rgba(56,189,248,0.38)' : (mm % 20 === 0 ? 'rgba(148,163,184,0.22)' : 'rgba(148,163,184,0.10)');
+              const a1 = projectWorld([mm, 0, -60], cam, focal);
+              const b1 = projectWorld([mm, 0,  60], cam, focal);
+              if (a1 && b1) { ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(b1[0], b1[1]); ctx.stroke(); }
+              const a2 = projectWorld([-60, 0, mm], cam, focal);
+              const b2 = projectWorld([ 60, 0, mm], cam, focal);
+              if (a2 && b2) { ctx.beginPath(); ctx.moveTo(a2[0], a2[1]); ctx.lineTo(b2[0], b2[1]); ctx.stroke(); }
+            }
+
+            // Collect & shade visible triangles
+            const pal = PALETTES[state.palette];
+            const drawList = [];
+            const L1 = [0.46, 0.76, 0.46]; // Key light
+            const L2 = [-0.65, 0.45, 0.60]; // Fill light
+
+            function pushPart(tris, pose, rgb, alpha) {
+              if (!pose.vis) return;
+              for (let i = 0; i < tris.length; i++) {
+                const t = tris[i];
+                const wa = cadToWorld(transformPt(t[0], t[1], t[2], pose));
+                const wb = cadToWorld(transformPt(t[3], t[4], t[5], pose));
+                const wc = cadToWorld(transformPt(t[6], t[7], t[8], pose));
+
+                const ux = wb[0] - wa[0], uy = wb[1] - wa[1], uz = wb[2] - wa[2];
+                const vx = wc[0] - wa[0], vy = wc[1] - wa[1], vz = wc[2] - wa[2];
+                let nx = uy * vz - uz * vy;
+                let ny = uz * vx - ux * vz;
+                let nz = ux * vy - uy * vx;
+                const nl = Math.hypot(nx, ny, nz) || 1;
+                nx /= nl; ny /= nl; nz /= nl;
+
+                // Backface culling for opaque parts
+                const mx = (wa[0] + wb[0] + wc[0]) / 3;
+                const my = (wa[1] + wb[1] + wc[1]) / 3;
+                const mz = (wa[2] + wb[2] + wc[2]) / 3;
+                const viewDot = nx * (cam.eye[0] - mx) + ny * (cam.eye[1] - my) + nz * (cam.eye[2] - mz);
+                if (alpha >= 0.99 && viewDot < 0) continue;
+
+                const pa = projectWorld(wa, cam, focal);
+                const pb = projectWorld(wb, cam, focal);
+                const pc = projectWorld(wc, cam, focal);
+                if (!pa || !pb || !pc) continue;
+
+                const nd1 = Math.max(0, Math.abs(nx * L1[0] + ny * L1[1] + nz * L1[2]));
+                const nd2 = Math.max(0, nx * L2[0] + ny * L2[1] + nz * L2[2]);
+                const shade = Math.min(1.15, 0.28 + nd1 * 0.68 + nd2 * 0.22);
+
+                drawList.push({
+                  z: (pa[2] + pb[2] + pc[2]) / 3,
+                  pa, pb, pc,
+                  r: Math.min(255, Math.round(rgb[0] * shade)),
+                  g: Math.min(255, Math.round(rgb[1] * shade)),
+                  b: Math.min(255, Math.round(rgb[2] * shade)),
+                  alpha
+                });
+              }
+            }
+
+            const isRaw = state.clipMode === 'raw';
+            ['halfA', 'halfB'].forEach((hk) => {
+              const p = partPoses[hk].cur;
+              pushPart(swShell, p, pal.half.rgb, state.opacity);
+              if (!isRaw) {
+                pushPart(swFixedClip, p, pal.half.rgb, state.opacity);
+              } else {
+                pushPart(swRawClip, p, [239, 68, 68], Math.max(0.4, state.opacity));
+                pushPart(swRawGaps, p, [255, 42, 42], 0.45);
+              }
+            });
+            pushPart(swFwdPlug, partPoses.fwdPlug.cur, pal.fwdPlug.rgb, 1.0);
+            pushPart(swAftPlug, partPoses.aftPlug.cur, pal.aftPlug.rgb, 1.0);
+            pushPart(state.section ? swNozCut : swNozFull, partPoses.nozzle.cur, pal.nozzle.rgb, 1.0);
+
+            // Painter's algorithm sort (far -> near)
+            drawList.sort((a, b) => b.z - a.z);
+
+            ctx.lineJoin = 'round';
+            for (let i = 0; i < drawList.length; i++) {
+              const tri = drawList[i];
+              ctx.beginPath();
+              ctx.moveTo(tri.pa[0], tri.pa[1]);
+              ctx.lineTo(tri.pb[0], tri.pb[1]);
+              ctx.lineTo(tri.pc[0], tri.pc[1]);
+              ctx.closePath();
+              ctx.fillStyle = `rgba(${tri.r},${tri.g},${tri.b},${tri.alpha})`;
+              ctx.fill();
+              if (state.edges) {
+                ctx.strokeStyle = `rgba(9,13,22,${0.18 * tri.alpha})`;
+                ctx.lineWidth = 0.6;
+                ctx.stroke();
+              }
+            }
+          },
+          collectExportTriangles() {
+            const out = [];
+            const isRaw = state.clipMode === 'raw';
+            function addTransformed(tris, pose) {
+              if (!pose.vis) return;
+              for (const t of tris) {
+                const a = transformPt(t[0], t[1], t[2], pose);
+                const b = transformPt(t[3], t[4], t[5], pose);
+                const c = transformPt(t[6], t[7], t[8], pose);
+                out.push([a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]]);
+              }
+            }
+            ['halfA', 'halfB'].forEach((hk) => {
+              addTransformed(swShell, partPoses[hk].cur);
+              addTransformed(isRaw ? swRawClip : swFixedClip, partPoses[hk].cur);
+            });
+            addTransformed(swFwdPlug, partPoses.fwdPlug.cur);
+            addTransformed(swAftPlug, partPoses.aftPlug.cur);
+            addTransformed(state.section ? swNozCut : swNozFull, partPoses.nozzle.cur);
+            return out;
+          }
+        };
+      }
+
+      // =========================================================================
+      // 7. INLINE BINARY .STL EXPORTER (Exact Z-Up Millimeters, Zero Libraries)
+      // =========================================================================
+      function exportVisibleSTL() {
+        if (!activeEngine) return;
+        const tris = activeEngine.collectExportTriangles();
+        if (!tris.length) {
+          showToast('No visible solid geometry to export.');
+          return;
+        }
+
+        const buffer = new ArrayBuffer(84 + tris.length * 50);
+        const view = new DataView(buffer);
+        const header = `Rocketeers G135 Mold (${state.mode}/${state.clipMode}) units=mm`;
+        for (let i = 0; i < Math.min(80, header.length); i++) {
+          view.setUint8(i, header.charCodeAt(i));
+        }
+        view.setUint32(80, tris.length, true);
+
+        let off = 84;
+        for (let i = 0; i < tris.length; i++) {
+          const t = tris[i];
+          const ux = t[3] - t[0], uy = t[4] - t[1], uz = t[5] - t[2];
+          const vx = t[6] - t[0], vy = t[7] - t[1], vz = t[8] - t[2];
+          let nx = uy * vz - uz * vy;
+          let ny = uz * vx - ux * vz;
+          let nz = ux * vy - uy * vx;
+          const nl = Math.hypot(nx, ny, nz) || 1;
+          nx /= nl; ny /= nl; nz /= nl;
+
+          view.setFloat32(off, nx, true); off += 4;
+          view.setFloat32(off, ny, true); off += 4;
+          view.setFloat32(off, nz, true); off += 4;
+
+          for (let v = 0; v < 9; v++) {
+            view.setFloat32(off, t[v], true); off += 4;
+          }
+          view.setUint16(off, 0, true); off += 2;
+        }
+
+        const blob = new Blob([buffer], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const fname = `G135_NozzleMold_${state.mode}_${state.clipMode}.stl`;
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+
+        showToast(`Exported ${fname} (${tris.length.toLocaleString()} tris, ${(buffer.byteLength / 1024).toFixed(0)} KB)`);
+      }
+
+      // =========================================================================
+      // 8. UI CONTROLS & HELPERS
+      // =========================================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 3500);
+      }
+
+      function setMoldOpacity(val) {
+        state.opacity = Math.max(0.15, Math.min(1.0, val));
+        const pct = Math.round(state.opacity * 100);
+        document.getElementById('opacity-slider').value = pct;
+        document.getElementById('opacity-val').textContent = `${pct}%`;
+        if (activeEngine) activeEngine.syncSettings();
+      }
+
+      function setSectionCutaway(on) {
+        state.section = !!on;
+        const btn = document.getElementById('btn-section');
+        const knob = document.getElementById('section-knob');
+        btn.setAttribute('aria-checked', String(state.section));
+        btn.classList.toggle('bg-sky-500', state.section);
+        btn.classList.toggle('bg-slate-700', !state.section);
+        knob.classList.toggle('translate-x-5', state.section);
+        if (activeEngine) activeEngine.syncSettings();
+      }
+
+      function setEdges(on) {
+        state.edges = !!on;
+        const btn = document.getElementById('btn-edges');
+        const knob = document.getElementById('edges-knob');
+        btn.setAttribute('aria-checked', String(state.edges));
+        btn.classList.toggle('bg-sky-500', state.edges);
+        btn.classList.toggle('bg-slate-700', !state.edges);
+        knob.classList.toggle('translate-x-5', state.edges);
+        if (activeEngine) activeEngine.syncSettings();
+      }
+
+      function setClipMode(mode) {
+        state.clipMode = mode;
+        const isRaw = mode === 'raw';
+        document.getElementById('gap-warning').classList.toggle('hidden', !isRaw);
+        const pill = document.getElementById('clip-pill');
+        pill.textContent = isRaw ? '2 Gaps!' : 'Solid';
+        pill.className = isRaw
+          ? 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-red-500/20 text-red-300 border border-red-500/35'
+          : 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+
+        document.querySelectorAll('.clip-btn').forEach((btn) => {
+          const active = btn.dataset.clip === mode;
+          if (active && !isRaw) {
+            btn.className = 'clip-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all bg-emerald-500/20 text-emerald-200 border border-emerald-400/40 cursor-pointer';
+          } else if (active && isRaw) {
+            btn.className = 'clip-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all bg-red-500/25 text-red-200 border border-red-400/45 cursor-pointer';
+          } else {
+            btn.className = 'clip-btn px-2 py-1.5 rounded-lg text-[11px] font-medium transition-all text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer';
+          }
+        });
+        if (activeEngine) activeEngine.syncSettings();
+      }
+
+      function setPalette(name) {
+        if (!PALETTES[name]) return;
+        state.palette = name;
+        const p = PALETTES[name];
+        document.getElementById('swatch-half').style.backgroundColor = p.half.css;
+        document.getElementById('swatch-fwd').style.backgroundColor = p.fwdPlug.css;
+        document.getElementById('swatch-aft').style.backgroundColor = p.aftPlug.css;
+        document.getElementById('swatch-noz').style.backgroundColor = p.nozzle.css;
+
+        document.querySelectorAll('.mat-btn').forEach((btn) => {
+          const active = btn.dataset.mat === name;
+          btn.className = active
+            ? 'mat-btn flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium bg-sky-500/20 text-sky-200 border border-sky-400/40 cursor-pointer'
+            : 'mat-btn flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium bg-slate-800/60 text-slate-300 hover:bg-slate-700/70 border border-slate-700/60 cursor-pointer';
+        });
+        if (activeEngine) activeEngine.syncSettings();
+      }
+
+      // Wire UI Events
+      document.querySelectorAll('.mode-btn').forEach((b) => {
+        b.addEventListener('click', () => applyViewMode(b.dataset.mode, true));
+      });
+      document.querySelectorAll('.clip-btn').forEach((b) => {
+        b.addEventListener('click', () => setClipMode(b.dataset.clip));
+      });
+      document.querySelectorAll('.mat-btn').forEach((b) => {
+        b.addEventListener('click', () => setPalette(b.dataset.mat));
+      });
+      document.getElementById('opacity-slider').addEventListener('input', (e) => {
+        setMoldOpacity(Number(e.target.value) / 100);
+      });
+      document.getElementById('btn-section').addEventListener('click', () => setSectionCutaway(!state.section));
+      document.getElementById('btn-edges').addEventListener('click', () => setEdges(!state.edges));
+      document.getElementById('btn-reset-cam').addEventListener('click', () => applyViewMode(state.mode, true));
+      document.getElementById('btn-export-stl').addEventListener('click', exportVisibleSTL);
+
+      document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+        state.autoRotate = !state.autoRotate;
+        e.currentTarget.textContent = `Spin: ${state.autoRotate ? 'On' : 'Off'}`;
+        e.currentTarget.classList.toggle('bg-sky-500/25', state.autoRotate);
+        e.currentTarget.classList.toggle('text-sky-200', state.autoRotate);
+        e.currentTarget.classList.toggle('border-sky-400/40', state.autoRotate);
+      });
+
+      // Collapsible Spec Card & Sidebar (auto-collapse on small mobile viewports)
+      let specsOpen = window.innerWidth >= 768;
+      let sidebarOpen = window.innerWidth >= 768;
+      const specsBody = document.getElementById('specs-body');
+      const specsChevron = document.getElementById('specs-chevron');
+      const sidebarPanel = document.getElementById('sidebar-panel');
+
+      function updateDrawers() {
+        specsBody.classList.toggle('hidden', !specsOpen);
+        specsChevron.style.transform = specsOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        sidebarPanel.classList.toggle('hidden', !sidebarOpen);
+      }
+      updateDrawers();
+
+      document.getElementById('btn-toggle-specs').addEventListener('click', () => {
+        specsOpen = !specsOpen;
+        updateDrawers();
+      });
+      document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
+        sidebarOpen = !sidebarOpen;
+        updateDrawers();
+      });
+
+      // =========================================================================
+      // 9. SELF-HEALING ENGINE BOOTSTRAP, RESIZEOBSERVER & ANIMATION LOOP
+      // =========================================================================
+      function bootEngine() {
+        activeEngine = initWebGLEngine();
+        if (!activeEngine) {
+          activeEngine = initSoftware3DEngine();
+        }
+
+        // Update bottom-left status pill
+        const statusEl = document.getElementById('engine-status');
+        const dotEl = document.getElementById('engine-dot');
+        statusEl.textContent = activeEngine.name;
+        dotEl.className = activeEngine.isFallback
+          ? 'w-2 h-2 rounded-full bg-amber-400 shrink-0 animate-pulse'
+          : 'w-2 h-2 rounded-full bg-emerald-400 shrink-0 animate-pulse';
+
+        // Initialize exact Print Bed pose immediately
+        applyViewMode('printbed', false);
+        snapPosesToTarget();
+        activeEngine.syncSettings();
+
+        // Bulletproof Resize Handling (ResizeObserver + window resize + frame check)
+        function handleResize() {
+          const nw = viewport.clientWidth || window.innerWidth;
+          const nh = viewport.clientHeight || window.innerHeight;
+          if (nw > 1 && nh > 1 && activeEngine) {
+            activeEngine.resize(nw, nh);
+          }
+        }
+        window.addEventListener('resize', handleResize);
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(handleResize).observe(viewport);
+        }
+
+        // Main Animation Loop + FPS Counter
+        let prevTime = performance.now();
+        let fpsFrames = 0;
+        let fpsTime = prevTime;
+        const fpsEl = document.getElementById('fps-counter');
+
+        function tick(now) {
+          requestAnimationFrame(tick);
+          const dt = Math.min((now - prevTime) * 0.001, 0.05);
+          prevTime = now;
+          const alpha = 1 - Math.exp(-8.5 * dt);
+
+          // Self-heal zero-size iframe expansions on every frame
+          handleResize();
+
+          // Smoothly interpolate all 5 part poses
+          partKeys.forEach((k) => {
+            const c = partPoses[k].cur;
+            const t = partPoses[k].tgt;
+            c.x += (t.x - c.x) * alpha;
+            c.y += (t.y - c.y) * alpha;
+            c.z += (t.z - c.z) * alpha;
+            c.rx += (t.rx - c.rx) * alpha;
+            c.ry += (t.ry - c.ry) * alpha;
+            c.rz += (t.rz - c.rz) * alpha;
+            if (!t.vis && Math.hypot(t.x - c.x, t.y - c.y, t.z - c.z) < 0.35) {
+              c.vis = false;
+            }
+          });
+
+          // Smooth camera transitions or auto-rotate
+          if (camCtrl.animating) {
+            camCtrl.theta += (camCtrl.goalTheta - camCtrl.theta) * alpha;
+            camCtrl.phi += (camCtrl.goalPhi - camCtrl.phi) * alpha;
+            camCtrl.radius += (camCtrl.goalRadius - camCtrl.radius) * alpha;
+            camCtrl.target.x += (camCtrl.goalTarget.x - camCtrl.target.x) * alpha;
+            camCtrl.target.y += (camCtrl.goalTarget.y - camCtrl.target.y) * alpha;
+            camCtrl.target.z += (camCtrl.goalTarget.z - camCtrl.target.z) * alpha;
+            if (
+              Math.abs(camCtrl.goalTheta - camCtrl.theta) < 0.005 &&
+              Math.abs(camCtrl.goalRadius - camCtrl.radius) < 0.25
+            ) {
+              camCtrl.animating = false;
+            }
+          } else if (state.autoRotate && !pointerMode) {
+            camCtrl.theta += dt * 0.45;
+          }
+
+          activeEngine.render();
+
+          // Update FPS twice per second
+          fpsFrames++;
+          if (now - fpsTime >= 500) {
+            const fps = Math.round((fpsFrames * 1000) / (now - fpsTime));
+            fpsEl.textContent = `${fps} FPS`;
+            fpsFrames = 0;
+            fpsTime = now;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      // Automatic Secondary CDN Fallback if Primary Three.js Script Failed
+      window.addEventListener('load', function () {
+        if (typeof window.THREE !== 'undefined') {
+          bootEngine();
+        } else {
+          const fallbackScript = document.createElement('script');
+          fallbackScript.src = 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js';
+          fallbackScript.onload = bootEngine;
+          fallbackScript.onerror = bootEngine; // Triggers Software 3D Fallback cleanly
+          document.head.appendChild(fallbackScript);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
